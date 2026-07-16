@@ -276,7 +276,7 @@ export default function ProductDetailPage() {
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">M-Pesa Checkout</h4>
-                  <p className="text-[10px] text-zinc-500 mt-0.5">Instant secure payment push via Daraja.</p>
+                  <p className="text-[10px] text-zinc-500 mt-0.5">Instant secure payment.</p>
                 </div>
               </div>
             </div>
