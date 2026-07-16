@@ -17,11 +17,25 @@ export async function POST(request: Request) {
     }
 
     if (action === 'createProduct') {
-      const { data, error } = await adminClient
+      const insertPayload = { ...payload };
+      let { data, error } = await adminClient
         .from('products')
-        .insert(payload)
+        .insert(insertPayload)
         .select()
         .single();
+      
+      if (error && error.message && error.message.includes('delivery_time')) {
+        console.warn('Supabase products table is missing the delivery_time column. Inserting without it...');
+        delete insertPayload.delivery_time;
+        const retryResult = await adminClient
+          .from('products')
+          .insert(insertPayload)
+          .select()
+          .single();
+        data = retryResult.data;
+        error = retryResult.error;
+      }
+      
       if (error) throw error;
       return NextResponse.json(data);
     }
@@ -210,12 +224,27 @@ export async function POST(request: Request) {
 
     if (action === 'updateProduct') {
       const { id, data: updateData } = payload;
-      const { data, error } = await adminClient
+      const updatePayload = { ...updateData };
+      let { data, error } = await adminClient
         .from('products')
-        .update(updateData)
+        .update(updatePayload)
         .eq('id', id)
         .select()
         .single();
+      
+      if (error && error.message && error.message.includes('delivery_time')) {
+        console.warn('Supabase products table is missing the delivery_time column. Updating without it...');
+        delete updatePayload.delivery_time;
+        const retryResult = await adminClient
+          .from('products')
+          .update(updatePayload)
+          .eq('id', id)
+          .select()
+          .single();
+        data = retryResult.data;
+        error = retryResult.error;
+      }
+      
       if (error) throw error;
       return NextResponse.json(data);
     }

@@ -103,7 +103,7 @@ export default function Navbar() {
     <div className="w-full sticky top-0 z-50">
       {/* Top Black Announcement Bar */}
       <div className="bg-[#09090b] text-[10px] sm:text-xs font-semibold text-white/90 py-2.5 px-4 text-center tracking-wider uppercase flex items-center justify-center gap-2 select-none">
-        <span>📍 Delivering around Nakuru</span>
+        <span>📍 Delivering around Nakuru & Nairobi</span>
         <span className="text-zinc-500">|</span>
         <span>🚚 Flat Delivery Fee: Ksh 130</span>
       </div>
