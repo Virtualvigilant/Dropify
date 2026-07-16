@@ -3,7 +3,12 @@ import { getSupabaseAdmin } from '@/lib/supabase';
 
 export async function POST(request: Request) {
   try {
-    const { userId, storeName, referralCode, fullName, phone } = await request.json();
+    const body = await request.json();
+    const userId = body.userId || body.user_id;
+    const storeName = body.storeName || body.store_name;
+    const referralCode = body.referralCode || body.referral_code || body.preferredCode || body.preferred_code;
+    const fullName = body.fullName || body.full_name;
+    const phone = body.phone;
 
     if (!userId || !storeName) {
       return NextResponse.json({ error: 'Missing required promote fields.' }, { status: 400 });
@@ -60,7 +65,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: merchantError.message }, { status: 400 });
     }
 
-    return NextResponse.json({ success: true, referralCode: codeToUse });
+    return NextResponse.json({ success: true, referralCode: codeToUse, referral_code: codeToUse });
   } catch (err: any) {
     console.error('Promotion error:', err);
     return NextResponse.json({ error: err.message || 'Internal Server Error' }, { status: 500 });

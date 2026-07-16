@@ -158,6 +158,75 @@ export async function POST(request: Request) {
       return NextResponse.json(data);
     }
 
+    if (action === 'getMerchantDetails') {
+      const { id } = payload;
+      const { data, error } = await adminClient
+        .from('merchants')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (error) throw error;
+      return NextResponse.json(data);
+    }
+
+    if (action === 'getMerchantsForAdmin') {
+      const { data: merchantsData, error: merchantsError } = await adminClient
+        .from('merchants')
+        .select('*, profiles(*)');
+      if (merchantsError) throw merchantsError;
+
+      const merchantsWithStats = await Promise.all((merchantsData || []).map(async (m: any) => {
+        const { count: salesCount } = await adminClient
+          .from('orders')
+          .select('id', { count: 'exact', head: true })
+          .eq('merchant_id', m.id)
+          .eq('status', 'paid');
+            
+        const { data: comms } = await adminClient
+           .from('commissions')
+           .select('amount, status')
+           .eq('merchant_id', m.id);
+            
+        const totalEarned = (comms || []).reduce((acc: number, curr: any) => acc + curr.amount, 0);
+        const totalPaid = (comms || [])
+           .filter((c: any) => c.status === 'paid')
+           .reduce((acc: number, curr: any) => acc + curr.amount, 0);
+            
+        return {
+          ...m,
+          full_name: m.profiles?.full_name,
+          phone: m.profiles?.phone,
+          role: m.profiles?.role,
+          total_sales_count: salesCount || 0,
+          total_commission_earned: totalEarned || 0,
+          total_commission_paid: totalPaid || 0,
+        };
+      }));
+
+      return NextResponse.json(merchantsWithStats);
+    }
+
+    if (action === 'toggleCuration') {
+      const { merchantId, productId, isCurated } = payload;
+      if (isCurated) {
+        const { error } = await adminClient
+          .from('merchant_products')
+          .delete()
+          .eq('merchant_id', merchantId)
+          .eq('product_id', productId);
+        if (error) throw error;
+      } else {
+        const { error } = await adminClient
+          .from('merchant_products')
+          .insert({
+            merchant_id: merchantId,
+            product_id: productId,
+          });
+        if (error) throw error;
+      }
+      return NextResponse.json({ success: true });
+    }
+
     return NextResponse.json({ error: 'Invalid catalog action.' }, { status: 400 });
   } catch (err: any) {
     console.error('Catalog admin API error:', err);

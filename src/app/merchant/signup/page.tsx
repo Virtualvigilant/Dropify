@@ -70,8 +70,10 @@ export default function MerchantSignupPage() {
             'Authorization': `Bearer ${token}`,
           },
           body: JSON.stringify({
+            userId: currentUser.id,
             storeName,
-            preferredCode: preferredCode.toUpperCase(),
+            referralCode: preferredCode.toUpperCase(),
+            fullName,
             phone,
           }),
         });
@@ -81,7 +83,7 @@ export default function MerchantSignupPage() {
           throw new Error(data.error || 'Failed to apply storefront.');
         }
 
-        setSuccessCode(data.referral_code);
+        setSuccessCode(data.referral_code || data.referralCode);
       } else {
         // Logged out user: register brand new account as merchant
         const res = await fetch('/api/auth/signup', {
@@ -94,7 +96,7 @@ export default function MerchantSignupPage() {
             phone,
             role: 'merchant',
             storeName,
-            preferredCode: preferredCode.toUpperCase(),
+            referralCode: preferredCode.toUpperCase(),
           }),
         });
 
@@ -103,7 +105,7 @@ export default function MerchantSignupPage() {
           throw new Error(data.error || 'Failed to submit application.');
         }
 
-        setSuccessCode(data.referral_code);
+        setSuccessCode(data.referral_code || data.referralCode);
       }
     } catch (err: any) {
       setErrorMessage(err.message || 'An error occurred during submission.');

@@ -360,15 +360,18 @@ export async function getProfile(userId: string): Promise<{ id: string; full_nam
 export async function getMerchantDetails(merchantId: string): Promise<{ id: string; referral_code: string; commission_rate: number; status: string } | null> {
   if (!isSupabaseConfigured()) return null;
   try {
-    const { data, error } = await supabase
-      .from('merchants')
-      .select('*')
-      .eq('id', merchantId)
-      .single();
-    if (error) throw error;
-    return data;
+    const res = await fetch('/api/admin/catalog', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'getMerchantDetails', payload: { id: merchantId } })
+    });
+    if (!res.ok) {
+      const errData = await res.json();
+      throw new Error(errData.error || 'Failed to fetch merchant details.');
+    }
+    return await res.json();
   } catch (err) {
-    console.error('Error fetching merchant details:', err);
+    console.error('Error fetching merchant details via API:', err);
     return null;
   }
 }
@@ -377,44 +380,18 @@ export async function getMerchantDetails(merchantId: string): Promise<{ id: stri
 export async function getMerchantsForAdmin(): Promise<any[]> {
   if (!isSupabaseConfigured()) return [];
   try {
-    const { data, error } = await supabase
-      .from('merchants')
-      .select('*, profiles(*)');
-    if (error) throw error;
-    
-    const merchantsWithStats = await Promise.all((data || []).map(async (m: any) => {
-      // Count orders
-      const { count: salesCount } = await supabase
-        .from('orders')
-        .select('id', { count: 'exact', head: true })
-        .eq('merchant_id', m.id)
-        .eq('status', 'paid');
-         
-      // Sum commissions
-      const { data: comms } = await supabase
-        .from('commissions')
-        .select('amount, status')
-        .eq('merchant_id', m.id);
-         
-      const totalEarned = (comms || []).reduce((acc: number, curr: any) => acc + curr.amount, 0);
-      const totalPaid = (comms || [])
-        .filter((c: any) => c.status === 'paid')
-        .reduce((acc: number, curr: any) => acc + curr.amount, 0);
-         
-      return {
-        ...m,
-        full_name: m.profiles?.full_name,
-        phone: m.profiles?.phone,
-        role: m.profiles?.role,
-        total_sales_count: salesCount || 0,
-        total_commission_earned: totalEarned || 0,
-        total_commission_paid: totalPaid || 0,
-      };
-    }));
-    
-    return merchantsWithStats;
+    const res = await fetch('/api/admin/catalog', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'getMerchantsForAdmin' })
+    });
+    if (!res.ok) {
+      const errData = await res.json();
+      throw new Error(errData.error || 'Failed to fetch admin merchants.');
+    }
+    return await res.json();
   } catch (err) {
-    console.error('Error fetching admin merchants:', err);
+    console.error('Error fetching admin merchants via API:', err);
     return [];
   }
 }
@@ -449,5 +426,28 @@ export async function updateProduct(productId: string, productData: {
   } catch (err) {
     console.error('Error updating product in Supabase via API:', err);
     return null;
+  }
+}
+
+// 15. Toggle Curation
+export async function toggleCuration(merchantId: string, productId: string, isCurated: boolean): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+  try {
+    const res = await fetch('/api/admin/catalog', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'toggleCuration',
+        payload: { merchantId, productId, isCurated }
+      })
+    });
+    if (!res.ok) {
+      const errData = await res.json();
+      throw new Error(errData.error || 'Failed to toggle curation.');
+    }
+    return true;
+  } catch (err) {
+    console.error('Error toggling curation via API:', err);
+    return false;
   }
 }

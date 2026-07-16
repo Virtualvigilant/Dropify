@@ -25,6 +25,7 @@ import {
   getProfile,
   getMerchantDetails,
   getCuratedProductIds,
+  toggleCuration,
 } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import { Product, Category, Order } from '@/lib/mock-data';
@@ -195,23 +196,15 @@ export default function MerchantPortal() {
     const isCurated = curatedProductIds.includes(productId);
 
     try {
-      if (isCurated) {
-        const { error } = await supabase
-          .from('merchant_products')
-          .delete()
-          .eq('merchant_id', merchantData.id)
-          .eq('product_id', productId);
-        if (error) throw error;
-        setCuratedProductIds((prev) => prev.filter((id) => id !== productId));
+      const success = await toggleCuration(merchantData.id, productId, isCurated);
+      if (success) {
+        if (isCurated) {
+          setCuratedProductIds((prev) => prev.filter((id) => id !== productId));
+        } else {
+          setCuratedProductIds((prev) => [...prev, productId]);
+        }
       } else {
-        const { error } = await supabase
-          .from('merchant_products')
-          .insert({
-            merchant_id: merchantData.id,
-            product_id: productId,
-          });
-        if (error) throw error;
-        setCuratedProductIds((prev) => [...prev, productId]);
+        alert('Failed to update storefront product curation.');
       }
     } catch (err) {
       console.error('Error toggling curation:', err);
