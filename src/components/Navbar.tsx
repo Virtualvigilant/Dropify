@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Sparkles, LogOut, Settings, ShieldCheck, User, Search, Heart, ShoppingBag } from 'lucide-react';
+import { Sparkles, LogOut, Settings, ShieldCheck, User, Search, Heart, ShoppingBag, Menu, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { getProfile, getMerchantDetails, isSupabaseConfigured } from '@/lib/db';
 import { getCartCount } from '@/lib/cart';
@@ -23,6 +23,7 @@ export default function Navbar() {
   });
   const [loading, setLoading] = useState<boolean>(true);
   const [cartCount, setCartCount] = useState<number>(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
   // Listen for cart updates
   useEffect(() => {
@@ -245,11 +246,65 @@ export default function Navbar() {
                   </span>
                 )}
               </Link>
+
+              {/* Hamburger Button (Mobile Only) */}
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-600 hover:text-[#ea580c] transition-all relative cursor-pointer md:hidden"
+                aria-label="Toggle Menu"
+              >
+                {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
+              </button>
             </div>
 
           </div>
         </div>
       </header>
+
+      {/* Mobile Menu Panel */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-b border-zinc-200 bg-white/95 backdrop-blur-md transition-all">
+          <div className="space-y-1 px-4 pt-3 pb-5 flex flex-col">
+            <Link
+              href="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold text-zinc-600 hover:text-[#ea580c] hover:bg-zinc-50 transition-colors"
+            >
+              Marketplace
+            </Link>
+            
+            <Link
+              href="/track"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold text-zinc-600 hover:text-[#ea580c] hover:bg-zinc-50 transition-colors"
+            >
+              Track Order
+            </Link>
+
+            {/* Merchant Portal link: Only show if approved merchant */}
+            {profile?.role === 'merchant' && merchant?.status === 'approved' && (
+              <Link
+                href="/merchant"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-[#ea580c] hover:bg-orange-50 transition-colors"
+              >
+                <Sparkles className="h-4 w-4" /> Merchant Portal
+              </Link>
+            )}
+
+            {/* Admin Portal Link: Only show if admin */}
+            {profile?.role === 'admin' && (
+              <Link
+                href="/admin"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-purple-600 hover:bg-purple-50 transition-colors"
+              >
+                <Settings className="h-4 w-4" /> Admin Panel
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
