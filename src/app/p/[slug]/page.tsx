@@ -265,8 +265,8 @@ export default function ProductDetailPage() {
                   </div>
                 ) : (
                   <div>
-                    <h4 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">Same-Day Delivery</h4>
-                    <p className="text-[10px] text-zinc-500 mt-0.5">Same-day delivery around Nakuru.</p>
+                    <h4 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">3-5 Days Delivery</h4>
+                    <p className="text-[10px] text-zinc-500 mt-0.5">Delivered in 3-5 working days.</p>
                   </div>
                 )}
               </div>
