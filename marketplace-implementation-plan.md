@@ -256,6 +256,6 @@ A till number alone tells you nothing. The link has to carry the attribution:
 ## 10. Key Risks to Design Around
 
 - **Attribution disputes** — solved structurally by cookie + order-level tracking, not manual "who referred you" questions.
-- **Margin compression** — markup must always cover commission + Daraja transaction fees; build a live margin check into the admin product form so you never list something unprofitable by accident.
+- **Margin compression** — markup must always cover the referral commission (10%); build a live margin check into the admin product form so you never list something unprofitable by accident.
 - **Fulfillment bottleneck** — you are the single point of sourcing/delivery at MVP; the order kanban view exists specifically so this doesn't become invisible chaos as volume grows.
 - **Merchant trust** — payout speed is the biggest lever for merchant retention; even manual payouts should happen same-day or next-day, not batched weekly.

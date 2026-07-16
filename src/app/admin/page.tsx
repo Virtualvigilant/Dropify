@@ -464,7 +464,7 @@ export default function AdminDashboard() {
   const sellVal = parseFloat(prodSellingPrice);
   const profitMargin = !isNaN(costVal) && !isNaN(sellVal) ? sellVal - costVal : 0;
   const profitMarginPercent = !isNaN(costVal) && sellVal > 0 ? (profitMargin / sellVal) * 100 : 0;
-  const isMarginHealthy = profitMarginPercent >= 15;
+  const isMarginHealthy = profitMarginPercent >= 10;
 
   return (
     <div className="flex-1 bg-zinc-50 py-12 px-4 sm:px-6 lg:px-8 min-h-screen text-zinc-900">
