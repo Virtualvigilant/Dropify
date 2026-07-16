@@ -85,14 +85,7 @@ export default function Navbar() {
 
   return (
     <div className="w-full sticky top-0 z-50">
-      {/* Top Black Announcement Bar */}
-      <div className="bg-[#09090b] text-[10px] sm:text-xs font-semibold text-white/90 py-2 px-4 text-center tracking-wider uppercase flex items-center justify-center gap-6 overflow-hidden select-none">
-        <span>✈️ Free Worldwide Shipping Over $50</span>
-        <span className="hidden sm:inline">|</span>
-        <span>🔥 Summer Sale Up To 70% Off</span>
-        <span className="hidden sm:inline">|</span>
-        <span>⚡ Limited Time Flash Deals</span>
-      </div>
+
 
       <header className="w-full border-b border-zinc-200 bg-white/90 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
