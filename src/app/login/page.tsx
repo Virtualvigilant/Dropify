@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { Sparkles, CheckCircle, ArrowLeft } from 'lucide-react';
 
-export default function CustomerLoginPage() {
+function CustomerLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialTab = searchParams.get('tab') === 'signup' ? 'signup' : 'signin';
@@ -268,5 +268,19 @@ export default function CustomerLoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CustomerLoginPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex-1 bg-white flex items-center justify-center py-20 px-4 min-h-screen">
+        <div className="w-full max-w-md border border-zinc-200 p-8 rounded-3xl bg-white shadow-sm text-center">
+          <p className="text-sm text-zinc-500 font-semibold">Loading login form...</p>
+        </div>
+      </div>
+    }>
+      <CustomerLoginForm />
+    </Suspense>
   );
 }
