@@ -7,6 +7,40 @@ import { Product, Category } from '@/lib/mock-data';
 import { getActiveReferral, clearReferral } from '@/lib/referral';
 import { Star, Plus, ShieldCheck, Truck, RotateCcw, Headphones, ArrowRight } from 'lucide-react';
 
+const categoryImages: Record<string, string> = {
+  'earphones': 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=300&h=300&fit=crop&q=80',
+  'men-shoes': 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300&h=300&fit=crop&q=80',
+  'personal-care': 'https://images.unsplash.com/photo-1608248597481-496100c80836?w=300&h=300&fit=crop&q=80',
+  'women-bags': 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=300&h=300&fit=crop&q=80',
+  'appliances': 'https://images.unsplash.com/photo-1574269909862-7e1d70bb8078?w=300&h=300&fit=crop&q=80',
+  'phones': 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=300&h=300&fit=crop&q=80',
+  'women-accessories': 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=300&h=300&fit=crop&q=80',
+  'kitchen': 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=300&h=300&fit=crop&q=80',
+  'refurbished-phones': 'https://images.unsplash.com/photo-1565849906461-0e443307986c?w=300&h=300&fit=crop&q=80',
+  'laptops-tablets': 'https://images.unsplash.com/photo-1496181130204-7552cc14ac1a?w=300&h=300&fit=crop&q=80',
+  'smartwatches': 'https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=300&h=300&fit=crop&q=80',
+  'beauty': 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=300&h=300&fit=crop&q=80',
+  'home': 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=300&h=300&fit=crop&q=80',
+  'health-care': 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=300&h=300&fit=crop&q=80',
+  'tvs': 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=300&h=300&fit=crop&q=80',
+  'wigs-and-tools': 'https://images.unsplash.com/photo-1562322140-8baeececf3df?w=300&h=300&fit=crop&q=80',
+  'women-shoes': 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=300&h=300&fit=crop&q=80',
+  'women-clothes': 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=300&h=300&fit=crop&q=80',
+  'men-accessories': 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300&h=300&fit=crop&q=80',
+  'men-clothes': 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=300&h=300&fit=crop&q=80'
+};
+
+const getCategoryImage = (slug: string, index: number): string => {
+  return categoryImages[slug] || [
+    'https://images.unsplash.com/photo-1542496658-e33a6d0d50f6?w=300&q=80', // Watch
+    'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&q=80', // Headphones
+    'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&q=80', // Shoes/Gear
+    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300&q=80', // Electronics
+    'https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=300&q=80', // Sunglasses
+    'https://images.unsplash.com/photo-1527719327859-c6ce80353573?w=300&q=80', // Fashion
+  ][index % 6];
+};
+
 export default function MarketplaceHome() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -209,14 +243,7 @@ export default function MarketplaceHome() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6">
             {categories.map((cat, idx) => {
-              const illustration = [
-                'https://images.unsplash.com/photo-1542496658-e33a6d0d50f6?w=300&q=80', // Watch
-                'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&q=80', // Headphones
-                'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&q=80', // Shoes/Gear
-                'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300&q=80', // Electronics
-                'https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=300&q=80', // Sunglasses
-                'https://images.unsplash.com/photo-1527719327859-c6ce80353573?w=300&q=80', // Fashion
-              ][idx % 6];
+              const illustration = getCategoryImage(cat.slug, idx);
 
               return (
                 <button

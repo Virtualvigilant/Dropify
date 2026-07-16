@@ -220,12 +220,64 @@ export async function POST(request: Request) {
       return NextResponse.json(data);
     }
 
-    if (action === 'getCategories') {
+    if (action === 'createCategory') {
       const { data, error } = await adminClient
+        .from('categories')
+        .insert(payload)
+        .select()
+        .single();
+      if (error) throw error;
+      return NextResponse.json(data);
+    }
+
+    if (action === 'getCategories') {
+      let { data, error } = await adminClient
         .from('categories')
         .select('*')
         .order('name');
       if (error) throw error;
+
+      // Seed categories if any of the 20 are missing
+      const requiredCategories = [
+        { name: 'Earphones', slug: 'earphones' },
+        { name: 'Men Shoes', slug: 'men-shoes' },
+        { name: 'Personal Care', slug: 'personal-care' },
+        { name: 'Women Bags', slug: 'women-bags' },
+        { name: 'Appliances', slug: 'appliances' },
+        { name: 'Phones', slug: 'phones' },
+        { name: 'Women Accessories', slug: 'women-accessories' },
+        { name: 'Kitchen', slug: 'kitchen' },
+        { name: 'Refurbished Phones', slug: 'refurbished-phones' },
+        { name: 'Laptops & Tablets', slug: 'laptops-tablets' },
+        { name: 'Smartwatches', slug: 'smartwatches' },
+        { name: 'Beauty', slug: 'beauty' },
+        { name: 'Home', slug: 'home' },
+        { name: 'Health Care', slug: 'health-care' },
+        { name: 'TVs', slug: 'tvs' },
+        { name: 'Wigs and Tools', slug: 'wigs-and-tools' },
+        { name: 'Women Shoes', slug: 'women-shoes' },
+        { name: 'Women Clothes', slug: 'women-clothes' },
+        { name: 'Men Accessories', slug: 'men-accessories' },
+        { name: 'Men Clothes', slug: 'men-clothes' }
+      ];
+
+      const existingSlugs = (data || []).map((c: any) => c.slug);
+      const toInsert = requiredCategories.filter(rc => !existingSlugs.includes(rc.slug));
+
+      if (toInsert.length > 0) {
+        const { data: inserted, error: insertError } = await adminClient
+          .from('categories')
+          .insert(toInsert)
+          .select();
+        
+        if (insertError) {
+          console.error('Error seeding missing categories:', insertError);
+        } else if (inserted) {
+          data = [...(data || []), ...inserted];
+          data.sort((a, b) => a.name.localeCompare(b.name));
+        }
+      }
+
       return NextResponse.json(data);
     }
 

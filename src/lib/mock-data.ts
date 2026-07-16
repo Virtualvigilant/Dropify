@@ -72,16 +72,33 @@ export const mockShops: Shop[] = [
 ];
 
 export const mockCategories: Category[] = [
-  { id: 'c1111111-1111-1111-1111-111111111111', name: 'Electronics & Gadgets', slug: 'electronics-gadgets' },
-  { id: 'c2222222-2222-2222-2222-222222222222', name: 'Health & Wellness', slug: 'health-wellness' },
-  { id: 'c3333333-3333-3333-3333-333333333333', name: 'Home & Kitchen', slug: 'home-kitchen' },
+  { id: 'cat-earphones', name: 'Earphones', slug: 'earphones' },
+  { id: 'cat-men-shoes', name: 'Men Shoes', slug: 'men-shoes' },
+  { id: 'cat-personal-care', name: 'Personal Care', slug: 'personal-care' },
+  { id: 'cat-women-bags', name: 'Women Bags', slug: 'women-bags' },
+  { id: 'cat-appliances', name: 'Appliances', slug: 'appliances' },
+  { id: 'cat-phones', name: 'Phones', slug: 'phones' },
+  { id: 'cat-women-accessories', name: 'Women Accessories', slug: 'women-accessories' },
+  { id: 'cat-kitchen', name: 'Kitchen', slug: 'kitchen' },
+  { id: 'cat-refurbished-phones', name: 'Refurbished Phones', slug: 'refurbished-phones' },
+  { id: 'cat-laptops-tablets', name: 'Laptops & Tablets', slug: 'laptops-tablets' },
+  { id: 'cat-smartwatches', name: 'Smartwatches', slug: 'smartwatches' },
+  { id: 'cat-beauty', name: 'Beauty', slug: 'beauty' },
+  { id: 'cat-home', name: 'Home', slug: 'home' },
+  { id: 'cat-health-care', name: 'Health Care', slug: 'health-care' },
+  { id: 'cat-tvs', name: 'TVs', slug: 'tvs' },
+  { id: 'cat-wigs-tools', name: 'Wigs and Tools', slug: 'wigs-and-tools' },
+  { id: 'cat-women-shoes', name: 'Women Shoes', slug: 'women-shoes' },
+  { id: 'cat-women-clothes', name: 'Women Clothes', slug: 'women-clothes' },
+  { id: 'cat-men-accessories', name: 'Men Accessories', slug: 'men-accessories' },
+  { id: 'cat-men-clothes', name: 'Men Clothes', slug: 'men-clothes' }
 ];
 
 export const mockProducts: Product[] = [
   {
     id: 'd1111111-1111-1111-1111-111111111111',
     shop_id: 'f72daaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-    category_id: 'c1111111-1111-1111-1111-111111111111',
+    category_id: 'cat-earphones',
     name: 'AeroBeat Wireless ANC Earbuds',
     slug: 'aerobeat-wireless-anc-earbuds',
     description: 'Immersive sound with active noise cancellation. 30 hours of total playtime, quick charge, and water resistance.',
@@ -96,7 +113,7 @@ export const mockProducts: Product[] = [
   {
     id: 'd2222222-2222-2222-2222-222222222222',
     shop_id: 'f72daaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-    category_id: 'c1111111-1111-1111-1111-111111111111',
+    category_id: 'cat-smartwatches',
     name: 'AuraSync Smart Fitness Watch',
     slug: 'aurasync-smart-fitness-watch',
     description: 'Track your heart rate, sleep quality, and active minutes. Features an elegant curved AMOLED screen with 7 days battery life.',
@@ -111,7 +128,7 @@ export const mockProducts: Product[] = [
   {
     id: 'd3333333-3333-3333-3333-333333333333',
     shop_id: 'f72dbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
-    category_id: 'c2222222-2222-2222-2222-222222222222',
+    category_id: 'cat-health-care',
     name: 'TheraFlow Deep Tissue Massage Gun',
     slug: 'theraflow-deep-tissue-massage-gun',
     description: 'Professional muscle recovery device with 6 speed levels, 4 interchangeable heads, and whisper-quiet motor technology.',
@@ -126,7 +143,7 @@ export const mockProducts: Product[] = [
   {
     id: 'd4444444-4444-4444-4444-444444444444',
     shop_id: 'f72daaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-    category_id: 'c1111111-1111-1111-1111-111111111111',
+    category_id: 'cat-appliances',
     name: 'LuminaCast Mini 4K Projector',
     slug: 'luminacast-mini-4k-projector',
     description: 'Transform any wall into a home theatre. Built-in Android TV, screen mirroring, and autofocus for crystal clear streaming.',
@@ -142,7 +159,7 @@ export const mockProducts: Product[] = [
   {
     id: 'd5555555-5555-5555-5555-555555555555',
     shop_id: 'f72dbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
-    category_id: 'c3333333-3333-3333-3333-333333333333',
+    category_id: 'cat-kitchen',
     name: 'HydroPure Smart Thermos Flask',
     slug: 'hydropure-smart-thermos-flask',
     description: 'Vacuum insulated stainless steel flask with LCD touch temperature display. Keeps drinks hot for 12 hours and cold for 24.',
