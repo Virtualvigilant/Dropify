@@ -88,7 +88,6 @@ export default function AdminDashboard() {
   const [prodImages, setProdImages] = useState<string[]>([]);
   const [prodCostPrice, setProdCostPrice] = useState<string>('');
   const [prodSellingPrice, setProdSellingPrice] = useState<string>('');
-  const [prodDeliveryCost, setProdDeliveryCost] = useState<string>('130');
   const [prodCategoryId, setProdCategoryId] = useState<string>('');
   const [prodShopId, setProdShopId] = useState<string>('');
   const [prodStockStatus, setProdStockStatus] = useState<'in_stock' | 'low_stock' | 'out_of_stock'>('in_stock');
@@ -283,7 +282,6 @@ export default function AdminDashboard() {
           setProdImages([]);
           setProdCostPrice('');
           setProdSellingPrice('');
-          setProdDeliveryCost('130');
           setProdStockStatus('in_stock');
           setProdActive(true);
           setEditingProductId(null);
@@ -305,7 +303,6 @@ export default function AdminDashboard() {
           setProdImages([]);
           setProdCostPrice('');
           setProdSellingPrice('');
-          setProdDeliveryCost('130');
           setProdStockStatus('in_stock');
           setProdActive(true);
           setShowAddProductForm(false);
@@ -465,8 +462,7 @@ export default function AdminDashboard() {
   // Margin Check calculation
   const costVal = parseFloat(prodCostPrice);
   const sellVal = parseFloat(prodSellingPrice);
-  const deliveryCostVal = parseFloat(prodDeliveryCost) || 0;
-  const profitMargin = !isNaN(costVal) && !isNaN(sellVal) ? (sellVal - costVal - deliveryCostVal) : 0;
+  const profitMargin = !isNaN(costVal) && !isNaN(sellVal) ? sellVal - costVal : 0;
   const profitMarginPercent = !isNaN(costVal) && sellVal > 0 ? (profitMargin / sellVal) * 100 : 0;
   const isMarginHealthy = profitMarginPercent >= 15;
 
@@ -904,7 +900,7 @@ export default function AdminDashboard() {
                     <div className="bg-white border border-zinc-200 p-6 sm:p-8 rounded-3xl shadow-sm flex flex-col gap-6">
                       <h3 className="text-base font-black text-zinc-950">Pricing</h3>
                       
-                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-5 items-start">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-start">
                         <div>
                           <label className="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">
                             Cost Price (Ksh)
@@ -936,23 +932,6 @@ export default function AdminDashboard() {
                           />
                           <span className="text-[10px] text-zinc-400 mt-1 font-medium block">
                             Set product price
-                          </span>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">
-                            Delivery Cost (Ksh)
-                          </label>
-                          <input
-                            type="number"
-                            required
-                            placeholder="Delivery cost"
-                            value={prodDeliveryCost}
-                            onChange={(e) => setProdDeliveryCost(e.target.value)}
-                            className="w-full px-4 py-3 text-sm rounded-xl border border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-400 transition-all"
-                          />
-                          <span className="text-[10px] text-zinc-400 mt-1 font-medium block">
-                            Set delivery cost (e.g. 130)
                           </span>
                         </div>
 
