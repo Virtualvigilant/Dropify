@@ -58,6 +58,9 @@ export async function POST(request: Request) {
       );
     }
 
+    const orderIds = Array.isArray(orderId) ? orderId : [orderId];
+    const firstOrderId = orderIds[0];
+
     const shortcode = process.env.DARAJA_SHORTCODE || '174379';
     const passkey = process.env.DARAJA_PASSKEY;
     const env = process.env.DARAJA_ENV || 'sandbox';
@@ -111,8 +114,8 @@ export async function POST(request: Request) {
       PartyB: shortcode,
       PhoneNumber: formattedPhone,
       CallBackURL: callbackUrl,
-      AccountReference: `Order-${orderId}`,
-      TransactionDesc: `Payment for Order ${orderId}`,
+      AccountReference: `Order-${firstOrderId.substring(0, 6)}`,
+      TransactionDesc: `Pay for ${orderIds.length} items`,
     };
 
     const processRequestUrl =
@@ -142,10 +145,10 @@ export async function POST(request: Request) {
         const { error: updateErr } = await supabaseAdmin
           .from('orders')
           .update({ checkout_request_id: result.CheckoutRequestID })
-          .eq('id', orderId);
+          .in('id', orderIds);
         
         if (updateErr) throw updateErr;
-        console.log(`Associated order ${orderId} with checkoutRequestID ${result.CheckoutRequestID}`);
+        console.log(`Associated orders [${orderIds.join(', ')}] with checkoutRequestID ${result.CheckoutRequestID}`);
       } catch (dbErr) {
         console.error('Error updating order checkoutRequestID in database:', dbErr);
       }

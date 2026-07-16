@@ -83,7 +83,19 @@ export async function POST(request: Request) {
 
       // Log the commission row if there was a merchant referred
       if (payload.merchant_id && data) {
-        const commissionAmount = payload.amount * 0.10;
+        // Fetch product selling price to calculate commission based on subtotal (selling_price * quantity)
+        const { data: productData, error: productErr } = await adminClient
+          .from('products')
+          .select('selling_price')
+          .eq('id', payload.product_id)
+          .single();
+
+        let commissionAmount = payload.amount * 0.10; // Fallback to 10% of total order amount
+        if (!productErr && productData) {
+          const subtotal = Number(productData.selling_price) * payload.quantity;
+          commissionAmount = subtotal * 0.10;
+        }
+
         await adminClient.from('commissions').insert({
           order_id: data.id,
           merchant_id: payload.merchant_id,
@@ -102,6 +114,64 @@ export async function POST(request: Request) {
       }
 
       return NextResponse.json(data);
+    }
+
+    if (action === 'createMultipleOrders') {
+      const createdOrders = [];
+      const ordersToInsert = payload.orders; // Array of { product_id, quantity, amount }
+
+      for (const item of ordersToInsert) {
+        const { data, error } = await adminClient
+          .from('orders')
+          .insert({
+            product_id: item.product_id,
+            customer_name: payload.customer_name,
+            customer_phone: payload.customer_phone,
+            delivery_address: payload.delivery_address,
+            quantity: item.quantity,
+            amount: item.amount,
+            merchant_id: payload.merchant_id,
+            referral_code_used: payload.referral_code_used,
+            status: 'pending_payment',
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        createdOrders.push(data);
+
+        // Log the commission row if merchant referred
+        if (payload.merchant_id && data) {
+          const { data: productData, error: productErr } = await adminClient
+            .from('products')
+            .select('selling_price')
+            .eq('id', item.product_id)
+            .single();
+
+          let commissionAmount = item.amount * 0.10;
+          if (!productErr && productData) {
+            const subtotal = Number(productData.selling_price) * item.quantity;
+            commissionAmount = subtotal * 0.10;
+          }
+
+          await adminClient.from('commissions').insert({
+            order_id: data.id,
+            merchant_id: payload.merchant_id,
+            amount: commissionAmount,
+            status: 'pending',
+          });
+
+          // Update click to converted
+          await adminClient
+            .from('referral_clicks')
+            .update({ converted: true })
+            .eq('merchant_id', payload.merchant_id)
+            .eq('product_id', item.product_id)
+            .order('clicked_at', { ascending: false })
+            .limit(1);
+        }
+      }
+
+      return NextResponse.json(createdOrders);
     }
 
     if (action === 'updateOrderPaymentStatus') {

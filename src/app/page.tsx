@@ -108,7 +108,7 @@ export default function MarketplaceHome() {
               Discover Products<br />You'll Love
             </h1>
             <p className="text-zinc-600 text-sm sm:text-base max-w-md leading-relaxed">
-              Shop the latest trending products curated for modern lifestyles. Direct Safaricom Daraja payments and reliable same-day deliveries.
+              Shop the latest trending products curated for modern lifestyles.
             </p>
 
             <div className="flex gap-4 items-center">

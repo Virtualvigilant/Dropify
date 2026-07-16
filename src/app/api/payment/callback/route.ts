@@ -41,18 +41,19 @@ export async function POST(request: Request) {
     console.log(`Successful M-Pesa Payment: Receipt: ${mpesaReceipt}, Amount: ${paidAmount}, Payer: ${payerPhone}`);
 
     // 1. Try finding and updating the order by CheckoutRequestID
-    let { data: order, error } = await supabaseAdmin
+    let { data: updatedOrders, error } = await supabaseAdmin
       .from('orders')
       .update({
         status: 'paid',
         mpesa_receipt: mpesaReceipt,
       })
       .eq('checkout_request_id', checkoutRequestId)
-      .select()
-      .single();
+      .select();
+
+    let orders = updatedOrders || [];
 
     // 2. Fallback: Find by phone lookup if CheckoutRequestID is missing or not matched
-    if (!order) {
+    if (orders.length === 0) {
       console.log('CheckoutRequestID not matched. Trying phone-based fallback...');
       
       // Format phone numbers to match both possibilities (e.g. 0712... or 254712...)
@@ -67,19 +68,18 @@ export async function POST(request: Request) {
         }
       }
 
-      // Fetch the latest pending order for this customer
+      // Fetch the latest pending orders for this customer in the last 5 minutes
       const { data: pendingOrders } = await supabaseAdmin
         .from('orders')
         .select('*')
         .in('customer_phone', phoneVariations)
         .eq('status', 'pending_payment')
-        .order('created_at', { ascending: false })
-        .limit(1);
+        .gte('created_at', new Date(Date.now() - 5 * 60 * 1000).toISOString());
 
       if (pendingOrders && pendingOrders.length > 0) {
-        const matchingOrder = pendingOrders[0];
+        const orderIds = pendingOrders.map(o => o.id);
         
-        // Update the order status to paid
+        // Update the orders status to paid
         const { data: updated } = await supabaseAdmin
           .from('orders')
           .update({
@@ -87,53 +87,75 @@ export async function POST(request: Request) {
             mpesa_receipt: mpesaReceipt,
             checkout_request_id: checkoutRequestId // save it for future references
           })
-          .eq('id', matchingOrder.id)
-          .select()
-          .single();
+          .in('id', orderIds)
+          .select();
 
-        order = updated;
+        orders = updated || [];
       }
     }
 
-    if (!order) {
-      console.error(`Could not locate order for payment validation. Receipt: ${mpesaReceipt}`);
+    if (orders.length === 0) {
+      console.error(`Could not locate orders for payment validation. Receipt: ${mpesaReceipt}`);
       return NextResponse.json({ success: false, message: 'Order mapping failed' }, { status: 404 });
     }
 
-    console.log(`Order ${order.id} status successfully updated to 'paid'.`);
+    console.log(`Successfully updated ${orders.length} orders status to 'paid'.`);
 
-    // 3. Process referral commissions if order has a merchant_id
-    if (order.merchant_id) {
-      // Get merchant details to find their custom commission rate
-      const { data: merchant } = await supabaseAdmin
-        .from('merchants')
-        .select('commission_rate')
-        .eq('id', order.merchant_id)
-        .single();
+    // 3. Process referral commissions
+    for (const order of orders) {
+      if (order.merchant_id) {
+        // Prevent duplicate commission record insertion
+        const { data: existingComm } = await supabaseAdmin
+          .from('commissions')
+          .select('id')
+          .eq('order_id', order.id)
+          .limit(1);
 
-      const rate = merchant?.commission_rate || 0.10;
-      const commissionAmount = order.amount * rate;
+        if (!existingComm || existingComm.length === 0) {
+          // Get merchant details to find their custom commission rate
+          const { data: merchant } = await supabaseAdmin
+            .from('merchants')
+            .select('commission_rate')
+            .eq('id', order.merchant_id)
+            .single();
 
-      // Upsert the commission record
-      await supabaseAdmin
-        .from('commissions')
-        .insert({
-          order_id: order.id,
-          merchant_id: order.merchant_id,
-          amount: commissionAmount,
-          status: 'pending', // stays pending until product is marked 'delivered'
-        });
+          const rate = merchant?.commission_rate || 0.10;
+          
+          // Fetch product price to calculate commission based on subtotal (excluding delivery fee)
+          const { data: productData, error: productErr } = await supabaseAdmin
+            .from('products')
+            .select('selling_price')
+            .eq('id', order.product_id)
+            .single();
 
-      // Update click analytics to converted
-      await supabaseAdmin
-        .from('referral_clicks')
-        .update({ converted: true })
-        .eq('merchant_id', order.merchant_id)
-        .eq('product_id', order.product_id)
-        .order('clicked_at', { ascending: false })
-        .limit(1);
+          let commissionAmount = order.amount * rate;
+          if (!productErr && productData) {
+            const subtotal = Number(productData.selling_price) * order.quantity;
+            commissionAmount = subtotal * rate;
+          }
 
-      console.log(`Attributed commission of Ksh ${commissionAmount} to Merchant ID: ${order.merchant_id}`);
+          // Insert the commission record
+          await supabaseAdmin
+            .from('commissions')
+            .insert({
+              order_id: order.id,
+              merchant_id: order.merchant_id,
+              amount: commissionAmount,
+              status: 'pending', // stays pending until product is marked 'delivered'
+            });
+
+          console.log(`Attributed commission of Ksh ${commissionAmount} to Merchant ID: ${order.merchant_id} for Order: ${order.id}`);
+        }
+
+        // Update click analytics to converted
+        await supabaseAdmin
+          .from('referral_clicks')
+          .update({ converted: true })
+          .eq('merchant_id', order.merchant_id)
+          .eq('product_id', order.product_id)
+          .order('clicked_at', { ascending: false })
+          .limit(1);
+      }
     }
 
     return NextResponse.json({ success: true, message: 'Callback processed successfully' });

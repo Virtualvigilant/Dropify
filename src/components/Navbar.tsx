@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Sparkles, LogOut, Settings, ShieldCheck, User, Search, Heart, ShoppingBag } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { getProfile, getMerchantDetails, isSupabaseConfigured } from '@/lib/db';
+import { getCartCount } from '@/lib/cart';
 
 interface UserSessionState {
   user: any | null;
@@ -21,6 +22,21 @@ export default function Navbar() {
     merchant: null,
   });
   const [loading, setLoading] = useState<boolean>(true);
+  const [cartCount, setCartCount] = useState<number>(0);
+
+  // Listen for cart updates
+  useEffect(() => {
+    setCartCount(getCartCount());
+
+    const handleCartUpdate = () => {
+      setCartCount(getCartCount());
+    };
+
+    window.addEventListener('cart-updated', handleCartUpdate);
+    return () => {
+      window.removeEventListener('cart-updated', handleCartUpdate);
+    };
+  }, []);
 
   // Sync auth state
   useEffect(() => {
@@ -85,7 +101,12 @@ export default function Navbar() {
 
   return (
     <div className="w-full sticky top-0 z-50">
-
+      {/* Top Black Announcement Bar */}
+      <div className="bg-[#09090b] text-[10px] sm:text-xs font-semibold text-white/90 py-2.5 px-4 text-center tracking-wider uppercase flex items-center justify-center gap-2 select-none">
+        <span>📍 Delivering around Nakuru</span>
+        <span className="text-zinc-500">|</span>
+        <span>🚚 Flat Delivery Fee: Ksh 130</span>
+      </div>
 
       <header className="w-full border-b border-zinc-200 bg-white/90 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -213,13 +234,16 @@ export default function Navbar() {
               )}
               
               <Link
-                href="/"
+                href="/cart"
                 className="inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-600 hover:text-[#ea580c] transition-all relative cursor-pointer"
+                title="View Shopping Cart"
               >
                 <ShoppingBag className="h-4.5 w-4.5" />
-                <span className="absolute -top-1 -right-1 h-4 w-4 bg-[#ea580c] text-white text-[9px] font-black rounded-full flex items-center justify-center">
-                  0
-                </span>
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 h-4 w-4 bg-[#ea580c] text-white text-[9px] font-black rounded-full flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
               </Link>
             </div>
 

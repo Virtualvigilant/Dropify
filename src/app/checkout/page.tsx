@@ -3,10 +3,11 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { getProductById, createOrder, isSupabaseConfigured } from '@/lib/db';
+import { getProductById, createMultipleOrders, isSupabaseConfigured } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import { Product, Order } from '@/lib/mock-data';
 import { getActiveReferral } from '@/lib/referral';
+import { getCart, clearCart } from '@/lib/cart';
 
 function CheckoutContent() {
   const router = useRouter();
@@ -14,35 +15,59 @@ function CheckoutContent() {
   const productId = searchParams.get('product') || '';
   const quantityParam = searchParams.get('quantity') || '1';
 
-  const [product, setProduct] = useState<Product | null>(null);
-  const [quantity, setQuantity] = useState<number>(parseInt(quantityParam, 10));
+  interface CheckoutItem {
+    productId: string;
+    name: string;
+    price: number;
+    image: string;
+    quantity: number;
+  }
+
+  const [checkoutItems, setCheckoutItems] = useState<CheckoutItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [activeRef, setActiveRef] = useState<{ code: string; merchantId: string } | null>(null);
 
   // Form states
   const [name, setName] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
+  const [location, setLocation] = useState<string>('');
   const [address, setAddress] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   // Simulated STK Push state
   const [showPinModal, setShowPinModal] = useState<boolean>(false);
   const [mpesaPin, setMpesaPin] = useState<string>('');
-  const [simulatedOrder, setSimulatedOrder] = useState<Order | null>(null);
+  const [simulatedOrders, setSimulatedOrders] = useState<Order[]>([]);
   const [paymentSuccess, setPaymentSuccess] = useState<boolean>(false);
 
   useEffect(() => {
     async function loadCheckoutData() {
-      if (!productId) {
-        setLoading(false);
-        return;
-      }
-      try {
-        const data = await getProductById(productId);
-        setProduct(data);
-      } catch (err) {
-        console.error('Error loading checkout product:', err);
-      } finally {
+      if (productId) {
+        try {
+          const data = await getProductById(productId);
+          if (data) {
+            setCheckoutItems([{
+              productId: data.id,
+              name: data.name,
+              price: Number(data.selling_price),
+              image: data.images[0] || '',
+              quantity: parseInt(quantityParam, 10) || 1
+            }]);
+          }
+        } catch (err) {
+          console.error('Error loading checkout product:', err);
+        } finally {
+          setLoading(false);
+        }
+      } else {
+        const cart = getCart();
+        setCheckoutItems(cart.map(i => ({
+          productId: i.productId,
+          name: i.name,
+          price: i.price,
+          image: i.image,
+          quantity: i.quantity
+        })));
         setLoading(false);
       }
     }
@@ -52,28 +77,28 @@ function CheckoutContent() {
     if (ref) {
       setActiveRef(ref);
     }
-  }, [productId]);
+  }, [productId, quantityParam]);
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-[#09090b] py-20">
+      <div className="flex-1 flex items-center justify-center bg-white py-20">
         <div className="text-center">
-          <div className="h-10 w-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-zinc-400">Preparing checkout...</p>
+          <div className="h-10 w-10 border-4 border-[#ea580c] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-zinc-500 text-sm font-semibold">Preparing checkout...</p>
         </div>
       </div>
     );
   }
 
-  if (!product) {
+  if (checkoutItems.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-[#09090b] py-20 px-4">
+      <div className="flex-1 flex items-center justify-center bg-white py-20 px-4">
         <div className="text-center max-w-md">
-          <h2 className="text-2xl font-bold text-white mb-2">No Product Selected</h2>
-          <p className="text-zinc-400 mb-6">
-            Please choose a product from the marketplace to checkout.
+          <h2 className="text-2xl font-bold text-zinc-900 mb-2">No Items in Checkout</h2>
+          <p className="text-zinc-500 mb-6">
+            Please choose a product from the marketplace or add items to your cart to checkout.
           </p>
-          <Link href="/" className="inline-flex items-center justify-center px-5 py-2.5 glow-btn">
+          <Link href="/" className="inline-flex items-center justify-center px-5 py-2.5 glow-btn text-sm">
             Go to Marketplace
           </Link>
         </div>
@@ -81,36 +106,48 @@ function CheckoutContent() {
     );
   }
 
-  const totalAmount = product.selling_price * quantity;
+  const totalAmount = checkoutItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const deliveryFee = location === 'Nakuru' ? 130 : 0;
+  const grandTotal = totalAmount + deliveryFee;
 
   // Handle Form Submission
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !phone || !address) {
-      alert('Please fill in all checkout fields.');
+    if (!name || !phone || !address || !location) {
+      alert('Please fill in all checkout fields including location.');
       return;
     }
 
     setIsSubmitting(true);
 
     const orderData = {
-      product_id: product.id,
       customer_name: name,
       customer_phone: phone,
-      delivery_address: address,
-      quantity: quantity,
-      amount: totalAmount,
+      delivery_address: `${location} - ${address}`,
+      orders: checkoutItems.map((item, idx) => {
+        const itemShipping = idx === 0 ? deliveryFee : 0;
+        return {
+          product_id: item.productId,
+          quantity: item.quantity,
+          amount: item.price * item.quantity + itemShipping,
+        };
+      }),
       merchant_id: activeRef ? activeRef.merchantId : null,
       referral_code_used: activeRef ? activeRef.code : null,
     };
 
     try {
-      const order = await createOrder(orderData);
-      if (order) {
-        setSimulatedOrder(order);
+      const orders = await createMultipleOrders(orderData);
+      if (orders && orders.length > 0) {
+        setSimulatedOrders(orders);
         // Save to local storage for order tracking lookup fallback
         const existingOrders = JSON.parse(localStorage.getItem('demo_orders') || '[]');
-        localStorage.setItem('demo_orders', JSON.stringify([order, ...existingOrders]));
+        localStorage.setItem('demo_orders', JSON.stringify([...orders, ...existingOrders]));
+
+        // Clear cart if successful checkout
+        if (!productId) {
+          clearCart();
+        }
 
         // Check if using Supabase or Mock
         const isDb =
@@ -120,13 +157,14 @@ function CheckoutContent() {
         if (isDb) {
           // Trigger actual Daraja Push via API endpoint
           try {
+            const orderIds = orders.map(o => o.id);
             const response = await fetch('/api/payment/stkpush', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                orderId: order.id,
+                orderId: orderIds, // Pass the array of IDs
                 phoneNumber: phone,
-                amount: totalAmount,
+                amount: grandTotal,
               }),
             });
             const result = await response.json();
@@ -165,24 +203,26 @@ function CheckoutContent() {
     setPaymentSuccess(true);
     
     // Update order status in Supabase if configured
-    if (simulatedOrder && isSupabaseConfigured()) {
+    if (simulatedOrders.length > 0 && isSupabaseConfigured()) {
       try {
         const receipt = 'MPESA' + Math.random().toString(36).substring(2, 9).toUpperCase();
-        const res = await fetch('/api/admin/catalog', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'updateOrderPaymentStatus',
-            payload: {
-              id: simulatedOrder.id,
-              status: 'paid',
-              mpesaReceipt: receipt
-            }
-          })
-        });
-        if (!res.ok) {
-          const errData = await res.json();
-          throw new Error(errData.error || 'Failed to update order status.');
+        for (const o of simulatedOrders) {
+          const res = await fetch('/api/admin/catalog', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'updateOrderPaymentStatus',
+              payload: {
+                id: o.id,
+                status: 'paid',
+                mpesaReceipt: receipt
+              }
+            })
+          });
+          if (!res.ok) {
+            const errData = await res.json();
+            throw new Error(errData.error || 'Failed to update order status.');
+          }
         }
       } catch (dbErr) {
         console.error('Error updating order status in Supabase via API:', dbErr);
@@ -239,12 +279,27 @@ function CheckoutContent() {
 
               <div>
                 <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">
-                  Delivery Address / Location
+                  Delivery Location
+                </label>
+                <select
+                  required
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  className="input-field w-full text-sm bg-white border border-zinc-200 text-zinc-900 rounded-xl"
+                >
+                  <option value="" disabled>Select Location</option>
+                  <option value="Nakuru">Nakuru (Ksh 130)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">
+                  Delivery Address (Apartment, House, Street)
                 </label>
                 <textarea
                   required
                   rows={3}
-                  placeholder="e.g. Apartment 4B, Wood Avenue, Kilimani, Nairobi"
+                  placeholder="e.g. Apartment 4B, Wood Avenue, Kilimani"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   className="input-field w-full resize-none text-sm"
@@ -263,7 +318,7 @@ function CheckoutContent() {
                   </>
                 ) : (
                   <>
-                    <span>🔒</span> Place Order & Pay Ksh {totalAmount.toLocaleString()}
+                    <span>🔒</span> Place Order & Pay Ksh {grandTotal.toLocaleString()}
                   </>
                 )}
               </button>
@@ -277,20 +332,24 @@ function CheckoutContent() {
             </h2>
 
             {/* Product Summary */}
-            <div className="flex gap-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={product.images[0]}
-                alt={product.name}
-                className="h-16 w-16 object-cover rounded-xl bg-zinc-50 border border-zinc-200"
-              />
-              <div className="flex-1 min-w-0">
-                <h4 className="text-sm font-bold text-zinc-950 truncate">{product.name}</h4>
-                <p className="text-xs text-zinc-400 mt-1">Quantity: {quantity}</p>
-                <p className="text-xs text-zinc-500 mt-0.5 font-bold">
-                  Ksh {product.selling_price.toLocaleString()} each
-                </p>
-              </div>
+            <div className="flex flex-col gap-4 max-h-72 overflow-y-auto pr-1">
+              {checkoutItems.map((item) => (
+                <div key={item.productId} className="flex gap-4 border-b border-zinc-100 pb-4 last:border-0 last:pb-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="h-16 w-16 object-cover rounded-xl bg-zinc-50 border border-zinc-200 shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <h4 className="text-sm font-bold text-zinc-950 truncate">{item.name}</h4>
+                    <p className="text-xs text-zinc-400 mt-1">Quantity: {item.quantity}</p>
+                    <p className="text-xs text-zinc-500 mt-0.5 font-bold">
+                      Ksh {item.price.toLocaleString()} each
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
 
             {/* Price Calculations */}
@@ -301,14 +360,16 @@ function CheckoutContent() {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-zinc-500">Delivery fee</span>
-                <span className="text-emerald-600 font-bold">FREE</span>
+                <span className={`font-bold ${deliveryFee > 0 ? 'text-[#ea580c]' : 'text-zinc-400'}`}>
+                  {deliveryFee > 0 ? `Ksh ${deliveryFee.toLocaleString()}` : 'Select location'}
+                </span>
               </div>
             </div>
 
             <div className="flex justify-between items-baseline">
               <span className="text-sm font-bold text-zinc-800">Total</span>
               <span className="text-2xl font-black text-[#ea580c]">
-                Ksh {totalAmount.toLocaleString()}
+                Ksh {grandTotal.toLocaleString()}
               </span>
             </div>
 
@@ -348,7 +409,7 @@ function CheckoutContent() {
                   <strong className="text-zinc-900">{phone}</strong>
                 </p>
                 <p className="text-xs text-zinc-500 mb-6 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
-                  Pay <span className="text-zinc-900 font-extrabold">Ksh {totalAmount.toLocaleString()}</span> to{' '}
+                  Pay <span className="text-zinc-900 font-extrabold">Ksh {grandTotal.toLocaleString()}</span> to{' '}
                   <span className="text-zinc-900 font-extrabold">Dropify Marketplace</span>.
                 </p>
 

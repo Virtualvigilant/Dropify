@@ -7,6 +7,7 @@ import { getProductBySlug } from '@/lib/db';
 import { Product } from '@/lib/mock-data';
 import { getActiveReferral } from '@/lib/referral';
 import { Star, Truck, ShieldCheck, ShoppingBag, ArrowLeft } from 'lucide-react';
+import { addToCart } from '@/lib/cart';
 
 export default function ProductDetailPage() {
   const router = useRouter();
@@ -18,6 +19,22 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState<number>(1);
   const [activeRef, setActiveRef] = useState<{ code: string; merchantId: string } | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [addedFeedback, setAddedFeedback] = useState<boolean>(false);
+
+  const handleAddToCart = () => {
+    if (!product) return;
+    addToCart({
+      productId: product.id,
+      name: product.name,
+      price: Number(product.selling_price),
+      image: product.images[0] || '',
+    }, quantity);
+    
+    setAddedFeedback(true);
+    setTimeout(() => {
+      setAddedFeedback(false);
+    }, 2000);
+  };
 
   useEffect(() => {
     async function loadProduct() {
@@ -204,12 +221,23 @@ export default function ProductDetailPage() {
                     </div>
                   </div>
 
-                  <button
-                    onClick={handleCheckoutRedirect}
-                    className="w-full py-4 glow-btn text-base flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <ShoppingBag className="h-5 w-5" /> Buy Now
-                  </button>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      type="button"
+                      onClick={handleAddToCart}
+                      className="flex-1 py-4 border-zinc-200 hover:border-zinc-300 border text-zinc-950 font-bold bg-white text-base flex items-center justify-center gap-2 rounded-2xl cursor-pointer hover:bg-zinc-50 transition-all"
+                    >
+                      <ShoppingBag className="h-5 w-5 text-[#ea580c]" />
+                      {addedFeedback ? 'Added to Cart ✓' : 'Add to Cart'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCheckoutRedirect}
+                      className="flex-1 py-4 glow-btn text-base flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      Buy Now
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="bg-red-500/5 border border-red-500/20 p-4 rounded-2xl text-center text-red-600 text-sm font-bold mb-8">

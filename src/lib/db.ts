@@ -231,6 +231,34 @@ export async function createOrder(orderData: {
   }
 }
 
+export async function createMultipleOrders(orderBatchData: {
+  customer_name: string;
+  customer_phone: string;
+  delivery_address: string;
+  orders: { product_id: string; quantity: number; amount: number }[];
+  merchant_id: string | null;
+  referral_code_used: string | null;
+}): Promise<Order[] | null> {
+  if (!isSupabaseConfigured()) {
+    return null;
+  }
+  try {
+    const res = await fetch('/api/admin/catalog', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'createMultipleOrders', payload: orderBatchData })
+    });
+    if (!res.ok) {
+      const errData = await res.json();
+      throw new Error(errData.error || 'Failed to create orders.');
+    }
+    return await res.json();
+  } catch (err) {
+    console.error('Error creating multiple orders in Supabase via API:', err);
+    return null;
+  }
+}
+
 // 7. Get orders by phone (order status lookup)
 export async function getOrdersByPhone(phone: string): Promise<Order[]> {
   if (!isSupabaseConfigured()) {
