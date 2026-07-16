@@ -189,6 +189,25 @@ export async function POST(request: Request) {
       return NextResponse.json(data);
     }
 
+    if (action === 'updateMultipleOrdersPaymentStatus') {
+      const { ids, status, mpesaReceipt } = payload;
+      const updatedOrders = [];
+      for (const id of ids) {
+        const { data, error } = await adminClient
+          .from('orders')
+          .update({
+            status,
+            mpesa_receipt: mpesaReceipt
+          })
+          .eq('id', id)
+          .select()
+          .single();
+        if (error) throw error;
+        updatedOrders.push(data);
+      }
+      return NextResponse.json(updatedOrders);
+    }
+
     if (action === 'updateProduct') {
       const { id, data: updateData } = payload;
       const { data, error } = await adminClient

@@ -35,10 +35,30 @@ function CheckoutContent() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   // Simulated STK Push state
-  const [showPinModal, setShowPinModal] = useState<boolean>(false);
-  const [mpesaPin, setMpesaPin] = useState<string>('');
+  const [showPaymentModal, setShowPaymentModal] = useState<boolean>(false);
+  const [pastedSms, setPastedSms] = useState<string>('');
   const [simulatedOrders, setSimulatedOrders] = useState<Order[]>([]);
   const [paymentSuccess, setPaymentSuccess] = useState<boolean>(false);
+
+  // Helper to parse M-Pesa SMS or raw code
+  const parseMpesaMessage = (message: string): { code: string; amount?: number } | null => {
+    if (!message) return null;
+    const codeRegex = /\b([A-Z0-9]{10})\b/i;
+    const codeMatch = message.match(codeRegex);
+    if (!codeMatch) return null;
+
+    const code = codeMatch[1].toUpperCase();
+
+    // Try extracting the amount (e.g. Ksh1,200.00 or Ksh 1200)
+    const amountRegex = /Ksh\s*([0-9,]+(?:\.[0-9]{2})?)/i;
+    const amountMatch = message.match(amountRegex);
+    let amount: number | undefined = undefined;
+    if (amountMatch) {
+      amount = parseFloat(amountMatch[1].replace(/,/g, ''));
+    }
+
+    return { code, amount };
+  };
 
   useEffect(() => {
     async function loadCheckoutData() {
@@ -149,40 +169,8 @@ function CheckoutContent() {
           clearCart();
         }
 
-        // Check if using Supabase or Mock
-        const isDb =
-          process.env.NEXT_PUBLIC_SUPABASE_URL &&
-          process.env.NEXT_PUBLIC_SUPABASE_URL !== 'your-supabase-project-url';
-
-        if (isDb) {
-          // Trigger actual Daraja Push via API endpoint
-          try {
-            const orderIds = orders.map(o => o.id);
-            const response = await fetch('/api/payment/stkpush', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                orderId: orderIds, // Pass the array of IDs
-                phoneNumber: phone,
-                amount: grandTotal,
-              }),
-            });
-            const result = await response.json();
-            if (response.ok) {
-              alert('M-Pesa STK Push sent! Please enter your PIN on your phone.');
-              router.push(`/track?phone=${phone}`);
-            } else {
-              throw new Error(result.message || 'STK Push failed');
-            }
-          } catch (stkErr: any) {
-            console.error('Daraja STK push error:', stkErr);
-            alert(`Payment trigger error: ${stkErr.message}. Falling back to simulation.`);
-            setShowPinModal(true);
-          }
-        } else {
-          // Open Interactive M-Pesa Simulation PIN Modal
-          setShowPinModal(true);
-        }
+        // Open manual M-Pesa payment and verification modal
+        setShowPaymentModal(true);
       } else {
         alert('Failed to place order. Please try again.');
       }
@@ -194,28 +182,44 @@ function CheckoutContent() {
     }
   };
 
-  const handleSimulatePayment = async () => {
-    if (!mpesaPin || mpesaPin.length !== 4) {
-      alert('Please enter a 4-digit M-Pesa PIN.');
+  const handleConfirmPayment = async () => {
+    if (!pastedSms.trim()) {
+      alert('Please paste the M-Pesa SMS confirmation message or enter the transaction code.');
       return;
+    }
+
+    const parsed = parseMpesaMessage(pastedSms);
+    if (!parsed) {
+      alert('Could not find a valid 10-character M-Pesa transaction code (e.g. KQD48L39S1). Please copy the full SMS or type the transaction code.');
+      return;
+    }
+
+    // Verify amount if parsed
+    if (parsed.amount && Math.abs(parsed.amount - grandTotal) > 5) {
+      const confirmProceed = confirm(
+        `Warning: The amount in the message (Ksh ${parsed.amount.toLocaleString()}) does not match the order total (Ksh ${grandTotal.toLocaleString()}). Proceed anyway?`
+      );
+      if (!confirmProceed) return;
     }
 
     setPaymentSuccess(true);
     
-    // Update order status in Supabase if configured
-    if (simulatedOrders.length > 0 && isSupabaseConfigured()) {
-      try {
-        const receipt = 'MPESA' + Math.random().toString(36).substring(2, 9).toUpperCase();
-        for (const o of simulatedOrders) {
+    // Update order status in Supabase/API if configured
+    if (simulatedOrders.length > 0) {
+      const orderIds = simulatedOrders.map(o => o.id);
+      
+      // 1. Update in database
+      if (isSupabaseConfigured()) {
+        try {
           const res = await fetch('/api/admin/catalog', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              action: 'updateOrderPaymentStatus',
+              action: 'updateMultipleOrdersPaymentStatus',
               payload: {
-                id: o.id,
+                ids: orderIds,
                 status: 'paid',
-                mpesaReceipt: receipt
+                mpesaReceipt: parsed.code
               }
             })
           });
@@ -223,14 +227,25 @@ function CheckoutContent() {
             const errData = await res.json();
             throw new Error(errData.error || 'Failed to update order status.');
           }
+        } catch (dbErr) {
+          console.error('Error updating order status in Supabase via API:', dbErr);
         }
-      } catch (dbErr) {
-        console.error('Error updating order status in Supabase via API:', dbErr);
+      }
+
+      // 2. Also update local storage for order tracking lookup fallback
+      try {
+        const existingOrders = JSON.parse(localStorage.getItem('demo_orders') || '[]');
+        const updatedLocalOrders = existingOrders.map((o: any) => 
+          orderIds.includes(o.id) ? { ...o, status: 'paid', mpesa_receipt: parsed.code } : o
+        );
+        localStorage.setItem('demo_orders', JSON.stringify(updatedLocalOrders));
+      } catch (lsErr) {
+        console.error('Error updating local storage:', lsErr);
       }
     }
 
     setTimeout(() => {
-      setShowPinModal(false);
+      setShowPaymentModal(false);
       router.push(`/track?phone=${phone}`);
     }, 2000);
   };
@@ -262,7 +277,7 @@ function CheckoutContent() {
 
               <div>
                 <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">
-                  M-Pesa Phone Number
+                  Phone Number
                 </label>
                 <input
                   type="tel"
@@ -273,7 +288,7 @@ function CheckoutContent() {
                   className="input-field w-full text-sm"
                 />
                 <span className="text-xs text-zinc-400 mt-1.5 block">
-                  Must be active to receive the STK Push prompt.
+                  Used for payment confirmation and delivery tracking.
                 </span>
               </div>
 
@@ -390,69 +405,70 @@ function CheckoutContent() {
         </div>
       </div>
 
-      {/* M-PESA SIMULATION MODAL */}
-      {showPinModal && (
+      {/* MANUAL M-PESA PAYMENT MODAL */}
+      {showPaymentModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-[2rem] bg-white border border-zinc-200 shadow-2xl p-6 text-center">
-            {/* Mpesa Sim Header */}
+          <div className="w-full max-w-md rounded-[2.5rem] bg-white border border-zinc-200 shadow-2xl p-6 text-center">
+            {/* Modal Header */}
             <div className="flex items-center justify-center gap-2 mb-6">
-              <div className="h-10 w-10 rounded-full bg-[#4ab242] flex items-center justify-center font-extrabold text-white text-lg shadow-lg shadow-[#4ab242]/20">
+              <div className="h-10 w-10 rounded-full bg-[#ea580c] flex items-center justify-center font-extrabold text-white text-lg shadow-lg shadow-orange-500/20">
                 M
               </div>
-              <span className="text-lg font-black text-zinc-900">M-Pesa STK Push Simulator</span>
+              <span className="text-lg font-black text-zinc-900">M-Pesa Manual Payment</span>
             </div>
 
             {!paymentSuccess ? (
-              <>
-                <p className="text-sm text-zinc-600 mb-2">
-                  Simulating STK Push request sent to{' '}
-                  <strong className="text-zinc-900">{phone}</strong>
-                </p>
-                <p className="text-xs text-zinc-500 mb-6 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
-                  Pay <span className="text-zinc-900 font-extrabold">Ksh {grandTotal.toLocaleString()}</span> to{' '}
-                  <span className="text-zinc-900 font-extrabold">Dropify Marketplace</span>.
+              <div className="text-left flex flex-col gap-4">
+                <p className="text-sm text-zinc-600 text-center">
+                  Please pay <strong className="text-zinc-900 font-extrabold">Ksh {grandTotal.toLocaleString()}</strong> to the Buy Goods Till Number below to complete your order.
                 </p>
 
-                <div className="mb-6">
-                  <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">
-                    Enter M-Pesa PIN
+                {/* Till Display Box */}
+                <div className="bg-orange-50/50 border border-orange-100 p-5 rounded-2xl text-center flex flex-col gap-1.5">
+                  <span className="text-[10px] text-orange-700 font-black uppercase tracking-wider">Buy Goods Till Number</span>
+                  <span className="text-3xl font-black text-[#ea580c] font-mono tracking-wider select-all">3328406</span>
+                  <span className="text-xs text-orange-950 font-bold">Name: Josephine</span>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="block text-xs font-bold text-zinc-500 uppercase tracking-wider">
+                    Paste M-Pesa Confirmation SMS / Code
                   </label>
-                  <input
-                    type="password"
-                    maxLength={4}
-                    value={mpesaPin}
-                    onChange={(e) => setMpesaPin(e.target.value.replace(/\D/g, ''))}
-                    placeholder="••••"
-                    className="input-field text-center text-2xl tracking-widest w-36 mx-auto font-black border-zinc-300"
+                  <textarea
+                    rows={3}
+                    value={pastedSms}
+                    onChange={(e) => setPastedSms(e.target.value)}
+                    placeholder="e.g. KQD48L39S1 Confirmed. Ksh1,200.00 paid to DROPIFY..."
+                    className="input-field w-full text-xs font-mono resize-none border-zinc-200 bg-white text-zinc-900"
                   />
-                  <span className="text-[10px] text-zinc-400 mt-2 block">
-                    Use any 4 digits (e.g. 1234) for simulation testing.
+                  <span className="text-[10px] text-zinc-400 font-semibold leading-relaxed">
+                    Tip: You can copy and paste the entire M-Pesa SMS confirmation message, or simply enter the 10-character code directly.
                   </span>
                 </div>
 
-                <div className="flex gap-3">
+                <div className="flex gap-3 mt-2">
                   <button
-                    onClick={() => setShowPinModal(false)}
-                    className="flex-1 py-3 outline-btn cursor-pointer text-xs"
+                    onClick={() => setShowPaymentModal(false)}
+                    className="flex-1 py-3.5 outline-btn cursor-pointer text-xs font-bold"
                   >
                     Cancel
                   </button>
                   <button
-                    onClick={handleSimulatePayment}
-                    className="flex-1 py-3 rounded-2xl bg-[#4ab242] text-white hover:bg-[#3ea036] transition-all font-bold text-xs shadow-md shadow-[#4ab242]/10 cursor-pointer"
+                    onClick={handleConfirmPayment}
+                    className="flex-1 py-3.5 rounded-2xl bg-[#ea580c] text-white hover:bg-orange-600 transition-all font-bold text-xs shadow-md shadow-orange-500/10 cursor-pointer"
                   >
-                    Confirm Pay
+                    Confirm & Complete
                   </button>
                 </div>
-              </>
+              </div>
             ) : (
               <div className="py-8 flex flex-col items-center gap-4">
                 <div className="h-16 w-16 bg-emerald-50 border border-emerald-250 text-emerald-600 rounded-full flex items-center justify-center text-4xl animate-bounce">
                   ✓
                 </div>
-                <h3 className="text-lg font-bold text-zinc-900">Payment Successful</h3>
+                <h3 className="text-lg font-bold text-zinc-900">Payment Verified</h3>
                 <p className="text-sm text-zinc-500">
-                  Transaction processed. Creating M-Pesa receipt...
+                  Receipt registered successfully. Creating your shipment...
                 </p>
               </div>
             )}
