@@ -21,6 +21,7 @@ function CheckoutContent() {
     price: number;
     image: string;
     quantity: number;
+    deliveryTime?: string;
   }
 
   const [checkoutItems, setCheckoutItems] = useState<CheckoutItem[]>([]);
@@ -71,7 +72,8 @@ function CheckoutContent() {
               name: data.name,
               price: Number(data.selling_price),
               image: data.images[0] || '',
-              quantity: parseInt(quantityParam, 10) || 1
+              quantity: parseInt(quantityParam, 10) || 1,
+              deliveryTime: data.delivery_time
             }]);
           }
         } catch (err) {
@@ -86,7 +88,8 @@ function CheckoutContent() {
           name: i.name,
           price: i.price,
           image: i.image,
-          quantity: i.quantity
+          quantity: i.quantity,
+          deliveryTime: i.deliveryTime
         })));
         setLoading(false);
       }
@@ -357,7 +360,19 @@ function CheckoutContent() {
                     className="h-16 w-16 object-cover rounded-xl bg-zinc-50 border border-zinc-200 shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-bold text-zinc-950 truncate">{item.name}</h4>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h4 className="text-sm font-bold text-zinc-955 truncate max-w-[150px]">{item.name}</h4>
+                      {item.deliveryTime === '10-25 working days' && (
+                        <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[8px] font-black px-1.5 py-0.5 rounded leading-none uppercase">
+                          Overseas
+                        </span>
+                      )}
+                    </div>
+                    {item.deliveryTime && (
+                      <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">
+                        Delivery: {item.deliveryTime}
+                      </p>
+                    )}
                     <p className="text-xs text-zinc-400 mt-1">Quantity: {item.quantity}</p>
                     <p className="text-xs text-zinc-500 mt-0.5 font-bold">
                       Ksh {item.price.toLocaleString()} each

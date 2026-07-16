@@ -28,6 +28,7 @@ export default function ProductDetailPage() {
       name: product.name,
       price: Number(product.selling_price),
       image: product.images[0] || '',
+      deliveryTime: product.delivery_time,
     }, quantity);
     
     setAddedFeedback(true);
@@ -147,10 +148,15 @@ export default function ProductDetailPage() {
           <div className="lg:col-span-6 flex flex-col h-full justify-between">
             <div>
               {/* Stock Status Badge */}
-              <div className="flex items-center gap-3 mb-4">
+              <div className="flex flex-wrap items-center gap-3 mb-4">
                 <span className={`badge-stock badge-${product.stock_status}`}>
                   {formattedStock}
                 </span>
+                {product.delivery_time === '10-25 working days' && (
+                  <span className="text-xs text-blue-700 font-bold flex items-center gap-1 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full uppercase tracking-wider">
+                    <span>🌐</span> Overseas Shipment
+                  </span>
+                )}
                 {activeRef && (
                   <span className="text-xs text-orange-700 font-bold flex items-center gap-1 bg-orange-50 border border-orange-200 px-3 py-1 rounded-full uppercase tracking-wider">
                     <span>🔗</span> Store Link: {activeRef.code}
@@ -252,10 +258,17 @@ export default function ProductDetailPage() {
                 <div className="h-10 w-10 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#ea580c] shrink-0">
                   <Truck className="h-5 w-5" />
                 </div>
-                <div>
-                  <h4 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">Same-Day Delivery</h4>
-                  <p className="text-[10px] text-zinc-500 mt-0.5">Fast delivery to your doorstep.</p>
-                </div>
+                {product.delivery_time === '10-25 working days' ? (
+                  <div>
+                    <h4 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">Overseas Shipment</h4>
+                    <p className="text-[10px] text-zinc-500 mt-0.5">Delivered in 10-25 working days.</p>
+                  </div>
+                ) : (
+                  <div>
+                    <h4 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">Same-Day Delivery</h4>
+                    <p className="text-[10px] text-zinc-500 mt-0.5">Same-day delivery around Nakuru.</p>
+                  </div>
+                )}
               </div>
               <div className="flex items-start gap-3">
                 <div className="h-10 w-10 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#ea580c] shrink-0">

@@ -25,6 +25,7 @@ export interface Product {
   selling_price: number;
   stock_status: 'in_stock' | 'low_stock' | 'out_of_stock';
   active: boolean;
+  delivery_time?: string;
 }
 
 export interface Order {
@@ -136,6 +137,7 @@ export const mockProducts: Product[] = [
     selling_price: 11500,
     stock_status: 'in_stock',
     active: true,
+    delivery_time: '10-25 working days',
   },
   {
     id: 'd5555555-5555-5555-5555-555555555555',

@@ -92,6 +92,7 @@ export default function AdminDashboard() {
   const [prodShopId, setProdShopId] = useState<string>('');
   const [prodStockStatus, setProdStockStatus] = useState<'in_stock' | 'low_stock' | 'out_of_stock'>('in_stock');
   const [prodActive, setProdActive] = useState<boolean>(true);
+  const [prodDeliveryTime, setProdDeliveryTime] = useState<string>('3-5 working days');
   const [isSavingProduct, setIsSavingProduct] = useState<boolean>(false);
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
@@ -227,6 +228,7 @@ export default function AdminDashboard() {
     setProdShopId(product.shop_id || '');
     setProdStockStatus(product.stock_status);
     setProdActive(product.active);
+    setProdDeliveryTime(product.delivery_time || '3-5 working days');
     setShowAddProductForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -265,6 +267,7 @@ export default function AdminDashboard() {
       selling_price: selling,
       stock_status: prodStockStatus,
       active: prodActive,
+      delivery_time: prodDeliveryTime,
     };
 
     try {
@@ -284,6 +287,7 @@ export default function AdminDashboard() {
           setProdSellingPrice('');
           setProdStockStatus('in_stock');
           setProdActive(true);
+          setProdDeliveryTime('3-5 working days');
           setEditingProductId(null);
           setShowAddProductForm(false);
         } else {
@@ -305,6 +309,7 @@ export default function AdminDashboard() {
           setProdSellingPrice('');
           setProdStockStatus('in_stock');
           setProdActive(true);
+          setProdDeliveryTime('3-5 working days');
           setShowAddProductForm(false);
         } else {
           alert('Failed to save product in database.');
@@ -817,6 +822,20 @@ export default function AdminDashboard() {
                           <option value="out_of_stock">Out Of Stock</option>
                         </select>
                       </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">
+                          Delivery Time
+                        </label>
+                        <select
+                          value={prodDeliveryTime}
+                          onChange={(e) => setProdDeliveryTime(e.target.value)}
+                          className="w-full px-4 py-3 text-xs rounded-xl border border-zinc-200 bg-white text-zinc-900 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-400 transition-all"
+                        >
+                          <option value="3-5 working days">3-5 working days</option>
+                          <option value="10-25 working days">10-25 working days (Overseas)</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
 
@@ -1011,7 +1030,14 @@ export default function AdminDashboard() {
                                 className="h-10 w-10 rounded-lg object-cover bg-zinc-100 border border-zinc-200"
                               />
                               <div className="min-w-0">
-                                <h4 className="text-sm font-bold text-zinc-900 truncate max-w-[200px]">{product.name}</h4>
+                                <div className="flex items-center gap-1.5">
+                                  <h4 className="text-sm font-bold text-zinc-900 truncate max-w-[170px]">{product.name}</h4>
+                                  {product.delivery_time === '10-25 working days' && (
+                                    <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[8px] font-black px-1.5 py-0.5 rounded leading-none uppercase">
+                                      Overseas
+                                    </span>
+                                  )}
+                                </div>
                                 <span className="text-[10px] text-zinc-500 block truncate max-w-[200px]">{product.slug}</span>
                               </div>
                             </td>

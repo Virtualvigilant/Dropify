@@ -338,7 +338,7 @@ export default function MarketplaceHome() {
                   />
                   
                   {/* Promotion badges */}
-                  <div className="absolute top-4 left-4">
+                  <div className="absolute top-4 left-4 flex flex-col gap-1.5">
                     {product.stock_status === 'out_of_stock' ? (
                       <span className="text-[9px] font-extrabold uppercase bg-red-600 text-white px-2.5 py-1 rounded-lg">
                         Sold Out
@@ -346,6 +346,11 @@ export default function MarketplaceHome() {
                     ) : (
                       <span className="text-[9px] font-extrabold uppercase bg-[#ea580c] text-white px-2.5 py-1 rounded-lg">
                         Trending
+                      </span>
+                    )}
+                    {product.delivery_time === '10-25 working days' && (
+                      <span className="text-[9px] font-extrabold uppercase bg-blue-600 text-white px-2.5 py-1 rounded-lg flex items-center gap-0.5 shadow-sm">
+                        🌐 Overseas
                       </span>
                     )}
                   </div>

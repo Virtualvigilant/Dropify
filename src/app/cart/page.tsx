@@ -90,9 +90,21 @@ export default function CartPage() {
 
                   {/* Details */}
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-extrabold text-zinc-900 truncate leading-snug">
-                      {item.name}
-                    </h3>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h3 className="text-sm font-extrabold text-zinc-900 truncate leading-snug max-w-[200px]">
+                        {item.name}
+                      </h3>
+                      {item.deliveryTime === '10-25 working days' && (
+                        <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[8px] font-black px-1.5 py-0.5 rounded leading-none uppercase">
+                          Overseas
+                        </span>
+                      )}
+                    </div>
+                    {item.deliveryTime && (
+                      <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">
+                        Delivery: {item.deliveryTime}
+                      </p>
+                    )}
                     <p className="text-xs text-[#ea580c] font-bold mt-1">
                       Ksh {item.price.toLocaleString()} each
                     </p>

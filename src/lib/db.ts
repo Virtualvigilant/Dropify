@@ -294,6 +294,7 @@ export async function createProduct(productData: {
   selling_price: number;
   stock_status: 'in_stock' | 'low_stock' | 'out_of_stock';
   active: boolean;
+  delivery_time?: string;
 }): Promise<Product | null> {
   if (!isSupabaseConfigured()) {
     return null;
@@ -436,6 +437,7 @@ export async function updateProduct(productId: string, productData: {
   selling_price: number;
   stock_status: 'in_stock' | 'low_stock' | 'out_of_stock';
   active: boolean;
+  delivery_time?: string;
 }): Promise<any | null> {
   if (!isSupabaseConfigured()) {
     return null;
